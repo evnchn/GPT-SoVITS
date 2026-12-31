@@ -5,6 +5,7 @@ import cn2an
 import ToJyutping
 
 from text.symbols import punctuation
+from text.zh_normalization.char_convert import tranditional_to_simplified
 from text.zh_normalization.text_normlization import TextNormalizer
 
 normalizer = lambda x: cn2an.transform(x, "an2cn")
@@ -98,18 +99,29 @@ def replace_punctuation(text):
 
     replaced_text = pattern.sub(lambda x: rep_map[x.group()], text)
 
-    replaced_text = re.sub(r"[^\u4e00-\u9fa5" + "".join(punctuation) + r"]+", "", replaced_text)
+    # 按“能否注音”过滤，而不是按 \u4e00-\u9fa5：㗎、𨋢、㩒、〇 等粤语常用字不在该区间内
+    return "".join(
+        char for char, jyutping in ToJyutping.get_jyutping_list(replaced_text) if jyutping or char in punctuation
+    )
 
-    return replaced_text
+
+def restore_traditional(text, normalized_text):
+    """TextNormalizer 会把繁体转成简体，而部分简体字的粤语读音不同（隻 zek3 / 只 zi2），因此换回原文的字。"""
+    # 每段连续汉字都会原样、按顺序保留在 normalized_text 中，只有数字和符号会被改写
+    parts = []
+    end = 0
+    for run in re.findall(r"[\u3400-\u9fff\U00020000-\U000323af]+", text):
+        start = normalized_text.find(tranditional_to_simplified(run), end)
+        if start >= 0:
+            parts += [normalized_text[end:start], run]
+            end = start + len(run)
+    return "".join(parts) + normalized_text[end:]
 
 
 def text_normalize(text):
     tx = TextNormalizer()
-    sentences = tx.normalize(text)
-    dest_text = ""
-    for sentence in sentences:
-        dest_text += replace_punctuation(sentence)
-    return dest_text
+    normalized_text = "".join(tx.normalize(text))
+    return replace_punctuation(restore_traditional(text, normalized_text))
 
 
 punctuation_set = set(punctuation)
