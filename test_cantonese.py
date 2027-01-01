@@ -23,6 +23,7 @@ class CantoneseTextTest(unittest.TestCase):
         self.check("一隻狗", "jat1 zek3 gau2")
         self.check("幾多錢", "gei2 do1 cin2")
         self.check("只 隻只", "zi2 zek3 zi2")
+        self.check("好骯髒", "hou2 hong4 zong1")
 
     def test_still_reads_numbers(self):
         self.check("有2隻貓，22蚊", "jau5 loeng5 zek3 maau1 , ji6 sap6 ji6 man1")

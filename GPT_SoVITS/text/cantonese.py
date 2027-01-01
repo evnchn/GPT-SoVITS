@@ -113,7 +113,8 @@ def restore_traditional(text, normalized_text):
     for run in re.findall(r"[\u3400-\u9fff\U00020000-\U000323af]+", text):
         start = normalized_text.find(tranditional_to_simplified(run), end)
         if start >= 0:
-            parts += [normalized_text[end:start], run]
+            # 骯 读 ong1，音素表里没有 ong，会变成 UNK；肮 有音素
+            parts += [normalized_text[end:start], run.replace("骯", "肮")]
             end = start + len(run)
     return "".join(parts) + normalized_text[end:]
 
